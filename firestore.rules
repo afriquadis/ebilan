@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Fonction helper pour vérifier si l'utilisateur est admin
+    function isAdmin() {
+      return request.auth.token.admin == true;
+    }
+
+    // Fonction helper pour vérifier la propriété
+    function isOwner(resource) {
+      return request.auth.uid == resource.data.userId;
+    }
+
+    // ====== UTILISATEURS ======
+    match /users/{userId} {
+      // L'utilisateur peut lire/écrire ses propres données
+      allow read, write: if request.auth.uid == userId;
+      
+      // Les admins peuvent lister tous les utilisateurs
+      allow list: if isAdmin();
+      
+      // Les admins peuvent modifier n'importe quel utilisateur
+      allow update: if isAdmin();
+      
+      // Les admins peuvent supprimer des utilisateurs
+      allow delete: if isAdmin();
+    }
+
+    // ====== BILANS (Évaluations de Santé) ======
+    match /bilans/{bilanId} {
+      // N'importe quel utilisateur authentifié peut créer un bilan
+      allow create: if request.auth.uid != null;
+      
+      // L'utilisateur ne peut lire que ses propres bilans
+      allow read: if isOwner(resource);
+      
+      // L'utilisateur ne peut modifier que ses propres bilans
+      allow update: if isOwner(resource);
+      
+      // L'utilisateur ne peut supprimer que ses propres bilans
+      allow delete: if isOwner(resource);
+    }
+
+    // ====== PRODUITS (Pharmacie) ======
+    match /products/{productId} {
+      // Tout le monde peut lire les produits
+      allow read: if true;
+      
+      // Seuls les admins peuvent créer des produits
+      allow create: if isAdmin();
+      
+      // Seuls les admins peuvent mettre à jour les produits
+      allow update: if isAdmin();
+      
+      // Seuls les admins peuvent supprimer les produits
+      allow delete: if isAdmin();
+    }
+
+    // ====== POSTS (Communauté) ======
+    match /posts/{postId} {
+      // Tout le monde peut lire les posts
+      allow read: if true;
+      
+      // N'importe quel utilisateur authentifié peut créer un post
+      allow create: if request.auth.uid != null;
+      
+      // L'auteur peut modifier son post
+      allow update: if isOwner(resource);
+      
+      // L'auteur ou un admin peut supprimer un post
+      allow delete: if isOwner(resource) || isAdmin();
+    }
+
+    // Sous-collection: Commentaires
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth.uid != null;
+      allow delete: if request.auth.uid == resource.data.userId || isAdmin();
+    }
+
+    // ====== COMMANDES (Futur) ======
+    match /orders/{orderId} {
+      // L'utilisateur peut voir ses propres commandes
+      allow read: if request.auth.uid == resource.data.userId || isAdmin();
+      
+      // N'importe quel utilisateur authentifié peut créer une commande
+      allow create: if request.auth.uid != null && request.auth.uid == request.resource.data.userId;
+      
+      // L'utilisateur ou un admin peut mettre à jour sa commande
+      allow update: if request.auth.uid == resource.data.userId || isAdmin();
+    }
+
+    // ====== MESSAGES (Futur - Chat) ======
+    match /messages/{messageId} {
+      allow read, write: if request.auth.uid != null;
+    }
+
+    // Conversations (Futur)
+    match /conversations/{conversationId} {
+      allow read, write: if request.auth.uid != null;
+    }
+
+    // ====== PAR DÉFAUT ======
+    match /{document=**} {
+      // Interdire l'accès par défaut
+      allow read, write: if false;
+    }
+  }
+}

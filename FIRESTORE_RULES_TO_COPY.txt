@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth.token.admin == true;
+    }
+    function isOwner(resource) {
+      return request.auth.uid == resource.data.userId;
+    }
+    match /users/{userId} {
+      allow read, write: if request.auth.uid == userId;
+      allow list: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    match /bilans/{bilanId} {
+      allow create: if request.auth.uid != null;
+      allow read: if isOwner(resource);
+      allow update: if isOwner(resource);
+      allow delete: if isOwner(resource);
+    }
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if request.auth.uid != null;
+      allow update: if isOwner(resource);
+      allow delete: if isOwner(resource) || isAdmin();
+    }
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth.uid != null;
+      allow delete: if request.auth.uid == resource.data.userId || isAdmin();
+    }
+    match /orders/{orderId} {
+      allow read: if request.auth.uid == resource.data.userId || isAdmin();
+      allow create: if request.auth.uid != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth.uid == resource.data.userId || isAdmin();
+    }
+    match /messages/{messageId} {
+      allow read, write: if request.auth.uid != null;
+    }
+    match /conversations/{conversationId} {
+      allow read, write: if request.auth.uid != null;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

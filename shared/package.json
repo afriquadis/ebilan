@@ -1,0 +1,16 @@
+{
+  "name": "ebilan-shared",
+  "version": "1.0.0",
+  "description": "Shared utilities and types for E-BILAN",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
